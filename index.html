@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VS · Dashboard</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #08080c;
+    --surface:  #12121a;
+    --border:   #1e1e2e;
+    --text:     #e2e2ec;
+    --muted:    #7c7c94;
+    --accent:   #8b7cf7;
+    --accent-glow: rgba(139, 124, 247, 0.15);
+    --green:    #22c55e;
+    --green-glow: rgba(34, 197, 94, 0.2);
+    --red:      #ef4444;
+    --red-glow:   rgba(239, 68, 68, 0.2);
+    --radius:   12px;
+    --font:     -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", system-ui, sans-serif;
+    --mono:     "SF Mono", "Fira Code", "Cascadia Code", monospace;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 48px 24px 64px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── subtle radial glow behind header ── */
+  body::before {
+    content: "";
+    position: fixed;
+    top: -120px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 600px;
+    height: 400px;
+    background: radial-gradient(ellipse at center, rgba(139,124,247,0.06) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 640px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ═══════════════ HEADER ═══════════════ */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 48px;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .brand h1 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  .brand span {
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  /* ── health pill ── */
+  .health-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 6px 14px 6px 8px;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--muted);
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+
+  .health-pill.healthy { border-color: rgba(34,197,94,0.25); box-shadow: 0 0 14px var(--green-glow); }
+  .health-pill.unhealthy { border-color: rgba(239,68,68,0.3); box-shadow: 0 0 14px var(--red-glow); }
+
+  .health-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--muted);
+    flex-shrink: 0;
+    transition: background 0.3s, box-shadow 0.3s;
+  }
+
+  .health-pill.healthy .health-dot {
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+    animation: pulse-dot 2s ease-in-out infinite;
+  }
+
+  .health-pill.unhealthy .health-dot {
+    background: var(--red);
+    box-shadow: 0 0 8px var(--red);
+  }
+
+  .health-pill .latency { color: var(--text); margin-left: 2px; }
+
+  @keyframes pulse-dot {
+    0%, 100% { box-shadow: 0 0 8px var(--green); }
+    50%      { box-shadow: 0 0 18px var(--green), 0 0 32px var(--green-glow); }
+  }
+
+  /* ═══════════════ SECTION TITLE ═══════════════ */
+  .section-label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+
+  /* ═══════════════ PROJECT GRID ═══════════════ */
+  .project-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .project-card {
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    text-decoration: none;
+    color: inherit;
+    transition: border-color 0.25s, box-shadow 0.25s, transform 0.25s;
+    overflow: hidden;
+  }
+
+  .project-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius);
+    background: radial-gradient(600px circle at var(--mx, 50%) var(--my, 50%), var(--accent-glow), transparent 40%);
+    opacity: 0;
+    transition: opacity 0.35s;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .project-card:hover {
+    border-color: rgba(139,124,247,0.35);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    transform: translateY(-2px);
+  }
+
+  .project-card:hover::after { opacity: 1; }
+
+  .project-card > * { position: relative; z-index: 1; }
+
+  .card-emoji {
+    font-size: 1.6rem;
+    margin-bottom: 8px;
+    display: block;
+    transition: transform 0.25s;
+  }
+
+  .project-card:hover .card-emoji { transform: scale(1.12); }
+
+  .card-name {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .card-url {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    transition: color 0.25s;
+  }
+
+  .project-card:hover .card-url { color: var(--accent); }
+
+  .card-arrow {
+    display: inline-block;
+    transition: transform 0.25s;
+    font-size: 0.7rem;
+  }
+
+  .project-card:hover .card-arrow { transform: translateX(3px); }
+
+  /* ═══════════════ ERROR BANNER ═══════════════ */
+  .error-banner {
+    display: none;
+    background: rgba(239,68,68,0.08);
+    border: 1px solid rgba(239,68,68,0.25);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    margin-bottom: 20px;
+    font-size: 0.82rem;
+    color: #fca5a5;
+  }
+
+  .error-banner.visible { display: block; }
+
+  /* ═══════════════ EMPTY STATE ═══════════════ */
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--muted);
+    font-size: 0.88rem;
+    display: none;
+  }
+
+  .empty-state.visible { display: block; }
+
+  /* ═══════════════ LOADING SKELETON ═══════════════ */
+  .skeleton-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    animation: shimmer 1.6s ease-in-out infinite;
+  }
+
+  .skeleton-card .sb-emoji  { width: 32px; height: 28px; background: var(--border); border-radius: 6px; margin-bottom: 8px; }
+  .skeleton-card .sb-name   { width: 70%; height: 16px; background: var(--border); border-radius: 4px; margin-bottom: 8px; }
+  .skeleton-card .sb-url    { width: 50%; height: 12px; background: var(--border); border-radius: 4px; }
+
+  @keyframes shimmer {
+    0%, 100% { opacity: 1; }
+    50%      { opacity: 0.5; }
+  }
+
+  /* ═══════════════ FOOTER ═══════════════ */
+  footer {
+    margin-top: 56px;
+    text-align: center;
+    font-size: 0.72rem;
+    color: var(--muted);
+    opacity: 0.6;
+  }
+
+  /* ═══════════════ MOBILE ═══════════════ */
+  @media (max-width: 520px) {
+    body { padding: 32px 16px 48px; }
+    header { flex-direction: column; align-items: flex-start; gap: 12px; }
+    .project-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- ═══ HEADER ═══ -->
+  <header>
+    <div class="brand">
+      <h1>VS</h1>
+      <span>Dashboard</span>
+    </div>
+    <div class="health-pill" id="healthPill" title="Health status">
+      <span class="health-dot" id="healthDot"></span>
+      <span id="healthLabel">checking</span>
+    </div>
+  </header>
+
+  <!-- ═══ ERROR BANNER ═══ -->
+  <div class="error-banner" id="errorBanner"></div>
+
+  <!-- ═══ PROJECTS ═══ -->
+  <div class="section-label">Projects</div>
+  <div class="project-grid" id="projectGrid">
+    <!-- skeleton placeholders -->
+    <div class="skeleton-card"><div class="sb-emoji"></div><div class="sb-name"></div><div class="sb-url"></div></div>
+    <div class="skeleton-card"><div class="sb-emoji"></div><div class="sb-name"></div><div class="sb-url"></div></div>
+    <div class="skeleton-card"><div class="sb-emoji"></div><div class="sb-name"></div><div class="sb-url"></div></div>
+    <div class="skeleton-card"><div class="sb-emoji"></div><div class="sb-name"></div><div class="sb-url"></div></div>
+  </div>
+
+  <div class="empty-state" id="emptyState">No projects found.</div>
+
+  <footer>VS Dashboard &copy; 2026</footer>
+</div>
+
+<script>
+/* ─────────────────────────────────────
+   Dashboard · vanilla JS, zero deps
+   ───────────────────────────────────── */
+
+const $ = (sel, ctx) => (ctx || document).querySelector(sel);
+const $$ = (sel, ctx) => [...(ctx || document).querySelectorAll(sel)];
+
+/* ── emoji map for known projects ── */
+const EMOJI_MAP = {
+  'mission control': '🚀',
+  'mission-control':  '🚀',
+  'macrotrack':       '🍎',
+  'macro track':      '🍎',
+  'constellation':    '⭐',
+  'the den':          '🦊',
+  'den':              '🦊',
+};
+const DEFAULT_EMOJI = '📦';
+
+function projectEmoji(name) {
+  const key = (name || '').toLowerCase().replace(/[^a-z0-9\s-]/g, '');
+  return EMOJI_MAP[key] || DEFAULT_EMOJI;
+}
+
+/* ── health polling (every 5s) ── */
+const healthPill  = $('#healthPill');
+const healthDot   = $('#healthDot');
+const healthLabel = $('#healthLabel');
+
+async function checkHealth() {
+  const start = performance.now();
+  try {
+    const res = await fetch('/health');
+    const ms  = Math.round(performance.now() - start);
+    if (res.ok) {
+      healthPill.className = 'health-pill healthy';
+      healthLabel.innerHTML = `live <span class="latency">${ms}ms</span>`;
+    } else {
+      healthPill.className = 'health-pill unhealthy';
+      healthLabel.textContent = `${res.status}`;
+    }
+  } catch {
+    healthPill.className = 'health-pill unhealthy';
+    healthLabel.textContent = 'offline';
+  }
+}
+
+/* ── projects fetching ── */
+const projectGrid = $('#projectGrid');
+const emptyState  = $('#emptyState');
+const errorBanner = $('#errorBanner');
+
+async function fetchProjects() {
+  try {
+    const res = await fetch('/projects');
+    if (!res.ok) throw new Error(`/projects returned ${res.status}`);
+    const projects = await res.json();
+
+    if (!Array.isArray(projects) || projects.length === 0) {
+      projectGrid.innerHTML = '';
+      emptyState.classList.add('visible');
+      return;
+    }
+
+    emptyState.classList.remove('visible');
+    projectGrid.innerHTML = projects.map(p => {
+      const emoji  = projectEmoji(p.name);
+      const name   = escapeHTML(p.name || 'Untitled');
+      const url    = escapeHTML(p.url || '#');
+      const href   = escapeAttr(p.url || '#');
+      return `
+        <a class="project-card" href="${href}" target="_blank" rel="noopener">
+          <span class="card-emoji">${emoji}</span>
+          <div class="card-name">${name}</div>
+          <div class="card-url">${url} <span class="card-arrow">→</span></div>
+        </a>`;
+    }).join('');
+
+    /* ── attach mouse-track for radial glow ── */
+    $$('.project-card').forEach(card => {
+      card.addEventListener('mousemove', e => {
+        const r = card.getBoundingClientRect();
+        card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+        card.style.setProperty('--my', `${e.clientY - r.top}px`);
+      });
+    });
+
+    errorBanner.classList.remove('visible');
+  } catch (err) {
+    projectGrid.innerHTML = '';
+    errorBanner.textContent = `⚠ ${escapeHTML(err.message)}`;
+    errorBanner.classList.add('visible');
+  }
+}
+
+/* ── small helpers ── */
+function escapeHTML(s) {
+  const d = document.createElement('div');
+  d.appendChild(document.createTextNode(s));
+  return d.innerHTML;
+}
+
+function escapeAttr(s) {
+  return s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+/* ── boot ── */
+checkHealth();
+fetchProjects();
+setInterval(checkHealth, 5000);
+</script>
+</body>
+</html>

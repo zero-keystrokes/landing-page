@@ -1,0 +1,38 @@
+[
+  {
+    "name": "Mission Control",
+    "url": "http://localhost:3334",
+    "port": 3334,
+    "description": "Personal command center dashboard"
+  },
+  {
+    "name": "MacroTrack",
+    "url": "http://localhost:4444",
+    "port": 4444,
+    "description": "Meal, macro, and workout tracker"
+  },
+  {
+    "name": "Constellation",
+    "url": "http://localhost:5173",
+    "port": 5173,
+    "description": "Movie/TV cast and crew connections graph"
+  },
+  {
+    "name": "Tada",
+    "url": "http://localhost:7778",
+    "port": 7778,
+    "description": "Quick task and todo manager"
+  },
+  {
+    "name": "Construct",
+    "url": "http://localhost:5555",
+    "port": 5555,
+    "description": "Build and infrastructure tooling"
+  },
+  {
+    "name": "Usage Tracker",
+    "url": "http://localhost:8889",
+    "port": 8889,
+    "description": "API usage and cost monitoring dashboard"
+  }
+]
